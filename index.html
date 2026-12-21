@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelompok 3 — Trapezoidal Rule | Informatika STTM AR. FACHRUDDIN</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="badge">Kelompok 3 · Prodi Informatika · STTM AR. FACHRUDDIN</span>
+        <span class="status-pill" id="pyStatus">
+          <span class="status-dot"></span>
+          <span id="pyStatusText">Memuat Python (Pyodide)...</span>
+        </span>
+      </div>
+      <h1>Trapezoidal Rule — Estimasi Jarak Kendaraan</h1>
+      <p>
+        Aplikasi web interaktif yang menjalankan perhitungan <strong>Python asli</strong> langsung di browser menggunakan Pyodide (WebAssembly) dan memvisualisasikan grafik kecepatan terhadap waktu <em>v(t)</em> serta jarak kumulatif <em>s(t)</em>.
+      </p>
+    </header>
+
+    <!-- Identitas Penyusun -->
+    <section class="identity-card" aria-label="Identitas Penyusun">
+      <div>
+        <div class="id-group-label">Penyusun — Kelompok 3</div>
+        <div class="author-list">
+          <div class="author-row">
+            <span class="author-name">Kirana Romana Putri</span>
+            <span class="author-nim">NIM 26101019</span>
+          </div>
+          <div class="author-row">
+            <span class="author-name">Azka Dzikrullah Azhar</span>
+            <span class="author-nim">NIM 26101024</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="id-group-label">Informasi Akademik</div>
+        <div class="meta-grid">
+          <div class="meta-row">
+            <span class="meta-key">Program Studi</span>
+            <span class="meta-val">Informatika</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">Instansi</span>
+            <span class="meta-val">STTM AR. FACHRUDDIN</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-key">Mata Kuliah</span>
+            <span class="meta-val">Kalkulus</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Input -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Input Data Kecepatan terhadap Waktu</h2>
+          <p class="card-subtitle">Pisahkan setiap angka dengan tanda koma. Mendukung selang waktu seragam maupun tidak seragam.</p>
+        </div>
+      </div>
+
+      <div id="pyLoadAlert" class="alert info show">
+        <div id="pyLoadMsg">
+          Sedang mengunduh runtime <strong>Python (Pyodide)</strong> dari CDN pertama kali (±10 MB) dan memuat <code>trapezoidal_rule.py</code>. Mohon tunggu beberapa detik.
+        </div>
+        <div id="pyPickerWrap" class="picker-row is-hidden">
+          <button id="btnPickPy" class="btn-secondary" type="button">Pilih File trapezoidal_rule.py</button>
+          <span class="picker-hint">Dipakai jika halaman dibuka langsung via <code>file://</code> sehingga browser memblokir pembacaan file otomatis.</span>
+        </div>
+      </div>
+      <input id="pyFileInput" type="file" accept=".py,text/plain" class="is-hidden" />
+
+      <div id="calcAlert" class="alert error"></div>
+      <div id="negWarn" class="alert warn">
+        Catatan: Terdapat nilai kecepatan negatif pada data Anda. Hasil perhitungan menyatakan <strong>perpindahan bersih</strong> (bukan jarak tempuh absolut), karena luas di bawah sumbu t bernilai negatif.
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="inputWaktu">Waktu, t (detik)</label>
+          <input id="inputWaktu" type="text" value="0, 10, 20, 30, 40, 50, 60" placeholder="0, 10, 20, 30, 40, 50, 60" />
+          <div class="hint">Harus terurut naik secara ketat (t₀ &lt; t₁ &lt; … &lt; tₙ).</div>
+        </div>
+        <div class="field">
+          <label for="inputKecepatan">Kecepatan, v (m/s)</label>
+          <input id="inputKecepatan" type="text" value="0, 8, 15, 20, 20, 12, 0" placeholder="0, 8, 15, 20, 20, 12, 0" />
+          <div class="hint">Jumlah titik harus sama dengan data waktu.</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btnHitung" class="btn-primary" disabled>▶ Hitung dengan Python</button>
+        <button id="btnPresetUniform" class="btn-secondary" type="button">Data Utama (Seragam)</button>
+        <button id="btnPresetNonUniform" class="btn-secondary" type="button">Contoh Interval Tidak Seragam</button>
+        <button id="btnRetryPy" class="btn-secondary is-hidden" type="button">↻ Coba Muat Ulang Python</button>
+      </div>
+    </section>
+
+    <!-- Area Hasil -->
+    <div id="resultsArea" class="results-area loading">
+      <section class="kpi-grid" aria-label="Ringkasan hasil estimasi">
+        <div class="kpi">
+          <div class="kpi-label">Total Estimasi Jarak</div>
+          <div class="kpi-value" id="kpiJarakM">—</div>
+          <div class="kpi-sub" id="kpiJarakKm">Menunggu Python...</div>
+        </div>
+        <div class="kpi teal">
+          <div class="kpi-label">Kecepatan Rata-rata</div>
+          <div class="kpi-value" id="kpiVrataMs">—</div>
+          <div class="kpi-sub" id="kpiVrataKmh">—</div>
+        </div>
+        <div class="kpi blue">
+          <div class="kpi-label">Jumlah Subinterval</div>
+          <div class="kpi-value" id="kpiSubCount">—</div>
+          <div class="kpi-sub" id="kpiPointCount">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Rentang Waktu</div>
+          <div class="kpi-value" id="kpiRentang">—</div>
+          <div class="kpi-sub" id="kpiIntervalTipe">—</div>
+        </div>
+      </section>
+
+      <!-- Panel Grafik -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Grafik Kecepatan terhadap Waktu v(t)</h2>
+            <p class="card-subtitle">Total luas seluruh trapesium (L₁…Lₙ) merepresentasikan estimasi jarak tempuh kendaraan.</p>
+          </div>
+          <button id="btnDownloadPng" class="btn-teal" type="button" disabled>⬇ Unduh Grafik PNG</button>
+        </div>
+
+        <div class="chart-legend">
+          <span class="legend-item"><span class="swatch-line"></span> Kecepatan v(t)</span>
+          <span class="legend-item"><span class="swatch-box"></span> Subinterval ganjil (L₁, L₃, …)</span>
+          <span class="legend-item"><span class="swatch-box alt"></span> Subinterval genap (L₂, L₄, …)</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="canvasVelocity"></canvas>
+        </div>
+
+        <div class="chart-divider"></div>
+
+        <div class="card-header card-header--compact">
+          <div>
+            <h2 class="card-title">Grafik Jarak Kumulatif terhadap Waktu s(t)</h2>
+            <p class="card-subtitle">Pertambahan total jarak tempuh dari awal hingga akhir perjalanan.</p>
+          </div>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="swatch-line teal"></span> Jarak kumulatif s(t)</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvasCumulative"></canvas>
+        </div>
+      </section>
+
+      <!-- Tabel Perhitungan -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Rincian Perhitungan Tiap Subinterval</h2>
+            <p class="card-subtitle">Hasil langsung dari fungsi Python <code>trapezoidal_rule(t, v)</code>.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subinterval</th>
+                <th>Selang Waktu (s)</th>
+                <th class="num">Δt (s)</th>
+                <th>vᵢ &amp; vᵢ₊₁ (m/s)</th>
+                <th>Perhitungan ½(vᵢ + vᵢ₊₁) × Δt</th>
+                <th class="num">Luas Lᵢ (m)</th>
+                <th class="num">Kumulatif s (m)</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="7" class="empty-state">Menunggu eksekusi Python...</td></tr>
+            </tbody>
+            <tfoot id="tableFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Penjelasan & Kegunaan Kalkulus dalam Informatika -->
+    <section class="card" id="kalkulusInformatika">
+      <div class="card-header card-header--tight">
+        <div>
+          <h2 class="card-title">Penjelasan &amp; Kegunaan Kalkulus dalam Informatika</h2>
+          <p class="card-subtitle">Mengapa konsep perubahan kontinu sangat penting dalam dunia komputasi dan rekayasa perangkat lunak.</p>
+        </div>
+      </div>
+
+      <p class="lead-text">
+        <strong>Kalkulus</strong> adalah cabang matematika yang mempelajari <em>perubahan</em> dan <em>akumulasi</em> secara kontinu. Di dalam <strong>Informatika</strong>, meskipun komputer bekerja dengan data diskrit (angka biner dan sampel terbatas), banyak masalah dunia nyata — seperti gerak kendaraan, suara, citra digital, hingga pembelajaran mesin — berpola kontinu. Kalkulus menyediakan kerangka matematis untuk memodelkan fenomena tersebut sebelum diterjemahkan menjadi algoritma numerik di dalam program.
+      </p>
+
+      <div class="pillar-grid">
+        <div class="pillar-card navy">
+          <div class="pillar-name">1. Limit</div>
+          <div class="pillar-desc">Mempelajari perilaku suatu fungsi saat input mendekati nilai tertentu atau tak hingga. Menjadi dasar analisis pertumbuhan kompleksitas algoritma (notasi asimtotik Big-O) serta definisi turunan dan integral.</div>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-name">2. Turunan (Diferensial)</div>
+          <div class="pillar-desc">Mengukur laju perubahan sesaat dan kemiringan kurva. Dipakai untuk mencari nilai optimum (minimum/maksimum), seperti meminimalkan error prediksi pada model AI dan mendeteksi tepi pada citra digital.</div>
+        </div>
+        <div class="pillar-card teal">
+          <div class="pillar-name">3. Integral</div>
+          <div class="pillar-desc">Menghitung akumulasi atau luas daerah di bawah kurva. Dipakai untuk mengolah data kecepatan menjadi jarak tempuh, menghitung peluang kontinu, serta menganalisis energi dan sinyal waktu nyata.</div>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">Kegunaan Nyata Kalkulus dalam Bidang Informatika</h3>
+      <div class="usecase-grid">
+        <article class="usecase-card">
+          <div class="usecase-head">
+            <span class="usecase-num">1</span>
+            <div class="usecase-title">Machine Learning &amp; Kecerdasan Buatan (AI)</div>
+          </div>
+          <p class="usecase-body">
+            Turunan parsial dan aturan rantai (<em>chain rule</em>) menggerakkan algoritma <strong>Gradient Descent</strong> dan <strong>Backpropagation</strong> pada <em>neural network</em>. Tanpa kalkulus, model AI tidak tahu ke arah mana bobot parameter harus diperbarui agar tingkat kesalahan (<em>loss</em>) semakin kecil.
+          </p>
+          <span class="usecase-tag">Konsep: Turunan Parsial &amp; Optimasi</span>
+        </article>
+
+        <article class="usecase-card">
+          <div class="usecase-head">
+            <span class="usecase-num">2</span>
+            <div class="usecase-title">Grafika Komputer, Animasi &amp; Game Development</div>
+          </div>
+          <p class="usecase-body">
+            Mesin game (seperti Unity atau Unreal Engine) memanfaatkan integral dan persamaan diferensial untuk simulasi fisika gerak (posisi, kecepatan, percepatan, gravitasi), kurva <em>Bézier/spline</em> pada animasi, serta integral pantulan cahaya dalam teknik <em>rendering</em> dan <em>ray tracing</em>.
+          </p>
+          <span class="usecase-tag">Konsep: Kalkulus Vektor &amp; Integral</span>
+        </article>
+
+        <article class="usecase-card">
+          <div class="usecase-head">
+            <span class="usecase-num">3</span>
+            <div class="usecase-title">Pengolahan Citra Digital &amp; Computer Vision</div>
+          </div>
+          <p class="usecase-body">
+            Perubahan intensitas warna antar-piksel dihitung memakai pendekatan turunan (<em>image gradient</em>) seperti operator <strong>Sobel</strong>, <strong>Prewitt</strong>, dan <strong>Canny</strong> untuk mendeteksi tepi objek, mengenali bentuk, serta mendukung teknologi pengenalan wajah dan kendaraan otonom.
+          </p>
+          <span class="usecase-tag">Konsep: Gradien / Turunan Diskrit</span>
+        </article>
+
+        <article class="usecase-card">
+          <div class="usecase-head">
+            <span class="usecase-num">4</span>
+            <div class="usecase-title">Pengolahan Sinyal, Audio &amp; Kompresi Data</div>
+          </div>
+          <p class="usecase-body">
+            Transformasi Fourier (<em>Fourier Transform</em>) menggunakan integral untuk memecah sinyal suara atau gelombang kompleks menjadi komponen frekuensinya. Teknik ini menjadi fondasi filter noise, equalizer audio, komunikasi nirkabel, serta kompresi media seperti MP3 dan JPEG.
+          </p>
+          <span class="usecase-tag">Konsep: Integral &amp; Deret</span>
+        </article>
+
+        <article class="usecase-card">
+          <div class="usecase-head">
+            <span class="usecase-num">5</span>
+            <div class="usecase-title">Robotika, IoT &amp; Sistem Tertanam</div>
+          </div>
+          <p class="usecase-body">
+            Sensor kecepatan atau akselerometer menghasilkan data diskrit yang diintegralkan secara numerik agar robot atau drone dapat memperkirakan posisi tempuhnya (<em>odometry</em>). Selain itu, kendali <strong>PID Controller</strong> menggabungkan komponen integral (I) dan turunan (D) untuk menjaga kestabilan motor dan suhu.
+          </p>
+          <span class="usecase-tag">Konsep: Integral Numerik &amp; Kontrol PID</span>
+        </article>
+
+        <article class="usecase-card">
+          <div class="usecase-head">
+            <span class="usecase-num">6</span>
+            <div class="usecase-title">Data Science, Probabilitas &amp; Analisis Algoritma</div>
+          </div>
+          <p class="usecase-body">
+            Dalam statistika dan evaluasi model, integral menghitung peluang dari kurva distribusi kontinu serta luas di bawah kurva evaluasi (<strong>AUC-ROC</strong>). Sementara itu, konsep limit mendukung analisis performa dan efisiensi algoritma saat ukuran data membesar menuju skala masif (Big-O).
+          </p>
+          <span class="usecase-tag">Konsep: Integral Tentu &amp; Limit</span>
+        </article>
+      </div>
+
+      <div class="connect-box">
+        <strong>Kaitan dengan Proyek Kelompok 3 (Trapezoidal Rule):</strong><br />
+        Proyek ini adalah contoh nyata bagaimana kalkulus diterapkan dalam informatika. Data sensor kecepatan kendaraan bersifat diskrit (dicatat setiap beberapa detik), bukan rumus kontinu. Dengan menerapkan konsep <strong>integral tentu</strong> melalui metode numerik <strong>Trapezoidal Rule</strong> di Python, komputer dapat mengestimasi total jarak tempuh secara otomatis dan menampilkannya secara visual di web.
+      </div>
+    </section>
+
+    <!-- Konsep & Kode Python -->
+    <section class="card">
+      <h2 class="card-title card-title--spaced">Konsep Kalkulus &amp; Kode Python yang Dijalankan</h2>
+      <div class="formula-box">
+        <div>Dalam kalkulus, jarak tempuh adalah <strong>integral tentu</strong> dari fungsi kecepatan terhadap waktu:</div>
+        <div class="formula-math">
+          s = ∫<sub>a</sub><sup>b</sup> v(t) dt &nbsp;≈&nbsp; Σ<sub>i=0</sub><sup>n−1</sup> [ (v<sub>i</sub> + v<sub>i+1</sub>) / 2 ] · (t<sub>i+1</sub> − t<sub>i</sub>)
+        </div>
+      </div>
+
+      <details open>
+        <summary>Lihat Kode Python Asli (dimuat dari trapezoidal_rule.py ke Pyodide)</summary>
+        <div class="code-toolbar">
+          <span>trapezoidal_rule.py · Python WebAssembly</span>
+          <button id="btnCopyPy" class="btn-ghost btn-copy-dark" type="button">Salin Kode</button>
+        </div>
+        <pre><code id="pyCodeView">Menunggu file trapezoidal_rule.py dimuat...</code></pre>
+      </details>
+    </section>
+
+    <div class="footer">
+      <div><strong>Kelompok 3</strong> — Kirana Romana Putri (26101019) &amp; Azka Dzikrullah Azhar (26101024)</div>
+      <div class="footer-meta">Prodi Informatika · STTM AR. FACHRUDDIN · Mata Kuliah Kalkulus · HTML + CSS + JS + Python (Pyodide)</div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
